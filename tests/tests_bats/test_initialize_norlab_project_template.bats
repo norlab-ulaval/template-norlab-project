@@ -226,6 +226,18 @@ teardown() {
   # ....Check Jetbrains resources install..........................................................
   check_jetbrains_resources_is_installed
 
+  # ....Check AGENTS.md content (A2G is not installed in the container)............................
+  assert_file_not_exist "${HOME}/.junie/AGENTS.md"
+  assert_file_contains AGENTS.md "^- Bleeding edge: \`dev\`$"
+  assert_file_contains AGENTS.md "^- Release: \`main\`$"
+  assert_file_contains AGENTS.md "^## How to run tests$"
+  assert_file_contains AGENTS.md "bash tests/run_bats_core_test_in_n2st.bash"
+  assert_file_contains AGENTS.md "semantic-release"
+  assert_file_contains AGENTS.md "^## General instructions$"
+  assert_file_contains AGENTS.md "\.junie/plans/"
+  assert_file_contains AGENTS.md "\.junie/ai_artifact/reports/"
+  assert_file_not_contains AGENTS.md "active_plans"
+
   # ....Set main readme file to NorLab.............................................................
   assert_file_exist to_delete/NORLAB_PROJECT_TEMPLATE_INSTRUCTIONS.md
   assert_file_exist to_delete/initialize_norlab_project_template.bash
@@ -409,6 +421,7 @@ teardown() {
 
   # ....Check Jetbrains resources install..........................................................
   check_jetbrains_resources_is_installed
+  assert_file_not_contains AGENTS.md "^## How to run tests"
 
   # ....Check teardown.............................................................................
   check_norlab_project_template_teardown
@@ -488,6 +501,101 @@ teardown() {
 
   # ....Check Jetbrains resources install..........................................................
   check_jetbrains_resources_is_installed
+  assert_file_not_contains AGENTS.md "semantic-release"
+}
+
+@test "Case Jetbrains resources with A2G installed on the machine › expect pass" {
+  # Note: \n is to simulate the return key
+  # Install NBS › Y
+  # Install N2ST › Y
+  # Semantic-Release › Y
+  # Install JetBrains files › Y
+  # Project env var prefix › A2G
+  # Install NorLab readme › return (any key except V)
+  # Custom branch names › N (use defaults)
+  local TEST_CASE="yyyyA2G\n\nn"
+
+  norlab_project_template_directory_reset_check
+
+  # ....Setup the A2G global rules marker..........................................................
+  assert_file_not_exist "${HOME}/.junie/AGENTS.md"
+  mkdir -p "${HOME}/.junie"
+  echo "<!-- a2g-start -->" > "${HOME}/.junie/AGENTS.md"
+
+  # ....Execute initialize_norlab_project_template.bash............................................
+  run bash -c "echo -e \"${TEST_CASE}\" | bash ./$TESTED_FILE"
+
+  # Remove the marker right away so that the other tests see A2G as not installed
+  rm -f "${HOME}/.junie/AGENTS.md"
+  rmdir "${HOME}/.junie" || true
+
+  assert_success
+
+  # ....Check Jetbrains resources install..........................................................
+  check_jetbrains_resources_is_installed
+  assert_file_contains AGENTS.md "^## How to run tests$"
+  assert_file_not_contains AGENTS.md "General instructions"
+
+  # ....Check teardown.............................................................................
+  check_norlab_project_template_teardown
+}
+
+@test "Case Jetbrains resources with nothing tracked under .junie › install › expect pass" {
+  # Note: \n is to simulate the return key
+  # Install NBS › Y
+  # Install N2ST › Y
+  # Semantic-Release › Y
+  # Install JetBrains files › Y
+  # Project env var prefix › NOJUNIE
+  # Install NorLab readme › return (any key except V)
+  # Custom branch names › N (use defaults)
+  local TEST_CASE="yyyyNOJUNIE\n\nn"
+
+  norlab_project_template_directory_reset_check
+
+  # ....Setup a template copy with no .junie directory and no AGENTS.md............................
+  git rm -r -q -f --ignore-unmatch .junie AGENTS.md
+  rm -Rf .junie AGENTS.md
+  assert_equal "$(git ls-files .junie AGENTS.md)" ""
+
+  # ....Execute initialize_norlab_project_template.bash............................................
+  run bash -c "echo -e \"${TEST_CASE}\" | bash ./$TESTED_FILE"
+  assert_success
+
+  # ....Check Jetbrains resources install..........................................................
+  check_jetbrains_resources_is_installed
+
+  # ....Check teardown.............................................................................
+  check_norlab_project_template_teardown
+}
+
+@test "Case Jetbrains resources with nothing tracked under .junie › skip › expect pass" {
+  # Note: \n is to simulate the return key
+  # Install NBS › Y
+  # Install N2ST › Y
+  # Semantic-Release › Y
+  # Install JetBrains files › N
+  # Project env var prefix › NOJUNIE
+  # Install NorLab readme › return (any key except V)
+  # Custom branch names › N (use defaults)
+  local TEST_CASE="yyynNOJUNIE\n\nn"
+
+  norlab_project_template_directory_reset_check
+
+  # ....Setup a template copy with no .junie directory and no AGENTS.md............................
+  git rm -r -q -f --ignore-unmatch .junie AGENTS.md
+  rm -Rf .junie AGENTS.md
+  assert_equal "$(git ls-files .junie AGENTS.md)" ""
+
+  # ....Execute initialize_norlab_project_template.bash............................................
+  run bash -c "echo -e \"${TEST_CASE}\" | bash ./$TESTED_FILE"
+  assert_success
+
+  # ....Check Jetbrains resources install..........................................................
+  check_jetbrains_resources_not_installed
+
+  # ....Check teardown.............................................................................
+  check_norlab_project_template_teardown
 }
 
 @test "Case skip Jetbrains file install › expect pass" {
@@ -660,6 +768,11 @@ teardown() {
   assert_output --partial "release branch: 'master'"
   assert_output --partial "bleeding edge branch: 'develop'"
   assert_output --partial "Mock 'configure_github_branch_protection.bash' script"
+
+  # ....Check that AGENTS.md lists the custom branch names.........................................
+  check_jetbrains_resources_is_installed
+  assert_file_contains AGENTS.md "^- Bleeding edge: \`develop\`$"
+  assert_file_contains AGENTS.md "^- Release: \`master\`$"
 
   # ....Check teardown.............................................................................
   check_norlab_project_template_teardown

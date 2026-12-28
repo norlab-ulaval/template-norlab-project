@@ -1,6 +1,4 @@
 
-rm -rf ".junie/ai_agent_guidelines"
-
 # ====Norlab Project Template======================================================================
 
 function norlab_project_template_directory_reset_check() {
@@ -162,20 +160,49 @@ function check_jetbrains_resources_is_installed() {
   assert_dir_exist .run
   assert_file_exist .run/open-a-terminal-in-ubuntu-container.run.xml
 
-  assert_dir_exist .junie
-  assert_file_exist .junie/guidelines.md
-  assert_dir_exist .junie/active_plans
-  assert_dir_exist .junie/ai_ignored
-  assert_file_exist .junie/ai_ignored/recipes.md
-  assert_file_exist .junie/ai_ignored/scratch.md
-  assert_file_exist .aiignore
+  # ....Check the generated AGENTS.md.............................................................
+  assert_file_exist AGENTS.md
+  assert_file_contains AGENTS.md "^# template-norlab-project$"
+  assert_file_contains AGENTS.md "^## Layout$"
+  assert_file_contains AGENTS.md "^## Branches and commits$"
+  assert_file_not_contains AGENTS.md "^## YouTrack"
+  assert_file_not_contains AGENTS.md "(TNP)"
+  # AGENTS.md is tracked and committed by the clean-up commit
+  git ls-files --error-unmatch AGENTS.md
+  assert_equal "$(git status --porcelain AGENTS.md)" ""
 
+  # ....Check the .junie directory...............................................................
+  assert_dir_exist .junie
+  assert_dir_exist .junie/ai_ignored
+  assert_file_exist .junie/ai_ignored/scratch.md
+  assert_file_not_exist .junie/guidelines.md
+  assert_file_not_exist .junie/a2g_config.yml
+  assert_file_not_exist .junie/ai_ignored/recipes.md
+  assert_dir_not_exist .junie/active_plans
+  assert_dir_not_exist .junie/ai_ignored/archive_plans
+  assert_dir_not_exist .junie/ai_agent_guidelines
+
+  # ....Check that none of the TNP own plans and reports are in the generated repository..........
+  assert_dir_not_exist .junie/plans
+  assert_dir_not_exist .junie/ai_artifact
+  assert_equal "$(git ls-files .junie)" ""
+
+  # ....Check that plans and reports are tracked, and the other AI artifacts ignored..............
+  if git check-ignore -q .junie/plans/x.md; then
+    fail ".junie/plans/ should not be git ignored"
+  fi
+  if git check-ignore -q .junie/ai_artifact/reports/x.md; then
+    fail ".junie/ai_artifact/reports/ should not be git ignored"
+  fi
+  git check-ignore -q .junie/ai_artifact/logs/x.log
+  git check-ignore -q .junie/ai_ignored/scratch.md
+
+  # ....Check the ai ignore file.................................................................
+  assert_file_exist .aiignore
   assert_file_not_contains ".aiignore" "A2G related"
   assert_file_not_contains ".aiignore" "ai_agent_guidelines"
   assert_file_not_contains ".aiignore" "^\*$"
   assert_file_not_contains ".aiignore" "^/$"
-
-  assert_dir_not_exist .junie/ai_agent_guidelines
 }
 
 function check_jetbrains_resources_not_installed() {
@@ -184,7 +211,8 @@ function check_jetbrains_resources_not_installed() {
   assert_dir_not_exist .run
   assert_dir_not_exist .junie
   assert_file_not_exist .aiignore
-  assert_dir_not_exist .junie/ai_agent_guidelines
+  assert_file_not_exist AGENTS.md
+  assert_equal "$(git ls-files .junie AGENTS.md .run .aiignore)" ""
 }
 
 

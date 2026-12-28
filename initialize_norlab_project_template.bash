@@ -215,7 +215,7 @@ ${MSG_END_FORMAT}"
   # ....JetBrains files setup step.................................................................
   local install_jetbrains_resources
   {
-    n2st::print_msg_awaiting_input "Do you want to install JetBrains IDE resources i.e., run configurations and Junie AI guidelines?"
+    n2st::print_msg_awaiting_input "Do you want to install JetBrains IDE resources i.e., run configurations and AI agent instructions?"
     echo
     tmp_msg="(press 'Y' to install, or press any other key to skip) "
     n2st::echo_centering_str "${tmp_msg}" "\033[2m" " "
@@ -437,16 +437,15 @@ ${MSG_END_FORMAT}"
   # ....Setup Jetbrains related features...........................................................
   {
     cd "${tmp_root}" || return 1
-    if [[ ${install_jetbrains_resources} == true ]] && [[ -d ~/PycharmProjects/ai_agent_guidelines ]] && [[ "$(whoami)" == "redleader" ]]; then
-      rm -Rf ".junie"
-      bash ~/PycharmProjects/ai_agent_guidelines/tools/initialize_super_project.bash "${tmp_root}"
-      git add "${tmp_root}/.junie/"
-    elif [[ ${install_jetbrains_resources} == true ]]; then
-      rm -Rf ".junie"
-      mkdir -p ".junie/active_plans"
-      mkdir -p ".junie/ai_artifact"
+
+    # Remove the template-norlab-project own AI agent files, i.e., its instructions, plans and
+    # reports. Note: 'git rm --ignore-unmatch' does not fail when nothing is tracked there.
+    git rm -r -q --ignore-unmatch ".junie" "AGENTS.md"
+    rm -Rf ".junie"
+    rm -f "AGENTS.md"
+
+    if [[ ${install_jetbrains_resources} == true ]]; then
       mkdir -p ".junie/ai_ignored"
-      mkdir -p ".junie/ai_ignored/archive_plans"
       cat > ".junie/ai_ignored/scratch.md" <<EOF
 # Prompt Redaction Scratch File
 
@@ -454,64 +453,79 @@ Is vcs ignore and AI ignore
 @formatter:off
 
 EOF
-      cat > ".junie/ai_ignored/recipes.md" <<EOF
-# Prompt Instruction Recipes
 
-Is AI ignore
-@formatter:off
+      # ....Generate the AI agent instructions file................................................
+      cat > "AGENTS.md" <<EOF
+# ${new_project_git_name}
 
+## Layout
+
+- \`src/\` contains repository source code.
+- \`tests/\` contains tests files.
+- \`artifact/\` contains project artifact such as experimental log, plot and rosbag.
+- \`utilities/\` contains external libraries.
+
+## Branches and commits
+
+- Bleeding edge: \`${dev_branch}\`
+- Release: \`${release_branch}\`
+- Create a branch only when the user asks for one. Branch from the bleeding-edge branch.
+- Name a branch \`<type>-<short-description>-<ISSUE-ID>\`, where \`<type>\` is a Conventional Commits
+  type, e.g. \`fix-rollout-reset-ABC-123\`.
+- Never commit to a release, pre-release or bleeding-edge branch; send changes there through a
+  pull request.
+- Commit only when the user asks. Use a Conventional Commits message with \`[ISSUE-ID]\` in the
+  subject.
 EOF
-      cat > ".junie/guidelines.md" <<'EOF'
-# Repository Guidelines
+      if [[ ${install_semantic_release} == true ]]; then
+        cat >> "AGENTS.md" <<'EOF'
+- `CHANGELOG.md` is generated from commit messages by `semantic-release`; do not edit it. For a
+  breaking change, use `!` in the commit subject and include a `BREAKING CHANGE:` footer with the
+  migration note.
+EOF
+      fi
+      if [[ ${install_n2st} == true ]]; then
+        cat >> "AGENTS.md" <<'EOF'
 
-## Repository Organization
+## How to run tests
 
-- `.junie/` contains AI agent related files.
-- `src/` contains repository source code.
-- `tests/` contains tests files.
-- `artifact/` contains project artifact such as experimental log, plot and rosbag.
-- `utilities/` contains external libraries.
+```shell
+# All bats tests (in a Docker container)
+bash tests/run_bats_core_test_in_n2st.bash
+# One bats file
+bash tests/run_bats_core_test_in_n2st.bash tests/tests_bats/test_template.bats
+```
+EOF
+      fi
+      # AI Agent Guidelines (A2G) global rules are installed on the machine when the marker is
+      # present. Otherwise, write the stand-alone general instructions.
+      if ! grep -q -- "<!-- a2g-start -->" "${HOME}/.junie/AGENTS.md" 2>/dev/null; then
+        cat >> "AGENTS.md" <<'EOF'
 
-## General Instructions
+## General instructions
 
 - Unless explicitly mentioned otherwise:
-  - Always put plan, report, summary and analysis document that are ready for review in the `.junie/ai_artifact` directory.
-  - Put AI agent runtime generated artifact not related to implementation such as log file, temporary file or script output in the `.junie/ai_artifact` directory.
-
-## Coding instructions
-
+  - Always put plans in the `.junie/plans/` directory.
+  - Always put report, summary and analysis document that are ready for review in the
+    `.junie/ai_artifact/reports/` directory.
+  - Plans and reports are tracked in git. Never delete or overwrite an existing one, and leave
+    the new ones for the user to commit.
+  - Put AI agent runtime generated artifact not related to implementation such as log file,
+    temporary file or script output in the `.junie/ai_artifact/logs/`, `.junie/ai_artifact/tmp/`
+    or `.junie/ai_artifact/scripts/` directory.
 - Don't repeat yourself:
-    - Use already implemented code whenever possible;
-    - Leverage functionality provided by submodule and available libraries whenever possible.
-
-## Testing Instructions
-
+  - Use already implemented code whenever possible;
+  - Leverage functionality provided by submodule and available libraries whenever possible.
 - Write tests who challenge the intended functionality or behavior.
 - Write at least one test file per corresponding source code file.
-
-## Version Control Instructions
-
-- Never execute `git add` or `git commit` command. All changes made by AI agent require explicit
-  code review and acceptance by the AI agent User before being commited to code base remote origin.
-
 EOF
-      # ....Update ai ignore files.................................................................
-      n2st::seek_and_modify_string_in_file "# .*A2G related.*" " " ".aiignore"
-      if grep -q "/.junie/ai_agent_guidelines/*" ".aiignore"; then
-        n2st::seek_and_modify_string_in_file "/.junie/ai_agent_guidelines/*" " " ".aiignore"
-      fi
-      if grep -q "\!/.junie/ai_agent_guidelines/*" ".aiignore"; then
-        n2st::seek_and_modify_string_in_file "\!/.junie/ai_agent_guidelines/*" " " ".aiignore"
       fi
 
-      git add ".junie/"
-      git add ".aiignore"
+      git add "AGENTS.md"
     else
       rm -Rf ".run/"
-      rm -Rf ".junie/"
       rm -f ".aiignore"
       git add ".run/"
-      git add ".junie/"
       git add ".aiignore"
     fi
   }
