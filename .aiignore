@@ -4,13 +4,6 @@
 # ....Junie related................................................................................
 /.junie/ai_ignored/
 
-# ....A2G related..................................................................................
-/.junie/ai_agent_guidelines/README.human.md
-/.junie/ai_agent_guidelines/template/
-/.junie/ai_agent_guidelines/recipes/
-/.junie/ai_agent_guidelines/visual/
-/.junie/ai_agent_guidelines/CHANGELOG.md
-
 # ....repository structure related.................................................................
 /artifact/
 

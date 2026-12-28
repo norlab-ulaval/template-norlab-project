@@ -153,7 +153,7 @@ This template repository has a few preconfigured tools such as
 - a git ignore file with common file/directory entries, 
 - a pull request template, 
 - a code owner designation file, 
-- a JetBrains IDE run configurations and Junie AI guidelines 
+- a JetBrains IDE run configurations and AI agent instructions (`AGENTS.md`) 
 - and the basic directory structure. 
 
 The initialization script perform the following: 
@@ -215,7 +215,7 @@ The initialization script will execute the following steps:
     2. (optional) [NorLab Shell Script Tools (N2ST)](https://github.com/norlab-ulaval/norlab-shell-script-tools)
        submodule
     3. (optional) [_semantic-release_](https://semantic-release.gitbook.io) 
-    4. (optional) JetBrains IDE resources: run configuration and Junie AI guidelines 
+    4. (optional) JetBrains IDE resources: run configuration and AI agent instructions (`AGENTS.md`) 
 2. Customize 
    1. environment variable prefixes and shell functions project wide
    2. repository name references project wide
@@ -263,12 +263,9 @@ my_new_cool_repo/
  │   ├── pull_request_template.md
  │   └── workflows
  │       └── semantic_release.yml                 <-- Semantic-versioning (optional)
- ├── .junie/                                      <-- LLM/AI agent instructions
- │   ├── ai_ignored/
- │   │   ├── recipes.md
- │   │   └── scratch.md
- │   ├── active_plans/
- │   └── guidelines.md
+ ├── .junie/                                      <-- AI agent working files (optional)
+ │   └── ai_ignored/
+ │       └── scratch.md
  ├── .run/                                        <-- JetBrains run configuration
  │   ├── openATerminalInUbuntuContainer.run.xml
  │   └── runBatsTestsAll.run.xml                  <-- norlab-shell-script-tools (optional)
@@ -293,6 +290,7 @@ my_new_cool_repo/
  │   └── initialize_norlab_project_template.bash 
  ├── .env.my_new_cool_repo                         <-- norlab-shell-script-tools (optional)
  ├── .aiignore
+ ├── AGENTS.md                                     <-- LLM/AI agent instructions (optional)
  ├── .gitignore
  ├── .gitmodules
  ├── .releaserc.json                               <-- Semantic-versioning (optional)

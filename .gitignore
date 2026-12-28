@@ -5,7 +5,8 @@
 
 # ....Jetbrains AI.................................................................................
 /.junie/ai_ignored/scratch.md
-/.junie/ai_artifact/
+/.junie/ai_artifact/*
+!/.junie/ai_artifact/reports/
 
 # ....Dev required.................................................................................
 /utilities/tmp/dockerized-norlab-project-mock-EMPTY/
