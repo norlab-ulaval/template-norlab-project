@@ -458,43 +458,50 @@ EOF
       cat > "AGENTS.md" <<EOF
 # ${new_project_git_name}
 
+## Description
+
+A project created from the NorLab project template. Replace this sentence with a short description
+of the project's purpose.
+
 ## Layout
 
 - \`src/\` contains repository source code.
 - \`tests/\` contains tests files.
 - \`artifact/\` contains project artifact such as experimental log, plot and rosbag.
 - \`utilities/\` contains external libraries.
+- Before editing under \`utilities/<name>/\`, read that repository's \`AGENTS.md\` first.
+
+## Terminology
+
+- **N2ST**: NorLab Shell Script Tools, when installed as a submodule.
+- **NBS**: NorLab Build System, when installed as a submodule.
 
 ## Branches and commits
 
 - Bleeding edge: \`${dev_branch}\`
 - Release: \`${release_branch}\`
-- Create a branch only when the user asks for one. Branch from the bleeding-edge branch.
-- Name a branch \`<type>-<short-description>-<ISSUE-ID>\`, where \`<type>\` is a Conventional Commits
-  type, e.g. \`fix-rollout-reset-ABC-123\`.
-- Never commit to a release, pre-release or bleeding-edge branch; send changes there through a
-  pull request.
-- Commit only when the user asks. Use a Conventional Commits message with \`[ISSUE-ID]\` in the
-  subject.
-EOF
-      if [[ ${install_semantic_release} == true ]]; then
-        cat >> "AGENTS.md" <<'EOF'
-- `CHANGELOG.md` is generated from commit messages by `semantic-release`; do not edit it. For a
-  breaking change, use `!` in the commit subject and include a `BREAKING CHANGE:` footer with the
-  migration note.
-EOF
-      fi
-      if [[ ${install_n2st} == true ]]; then
-        cat >> "AGENTS.md" <<'EOF'
+- Pre-release: \`beta\`
+
+## YouTrack
+
+- Project key: \`<YouTrack project key>\`
+- Execution-start state: \`<state used when work starts>\`
+- Review state: \`<state used when work is ready for review>\`
 
 ## How to run tests
-
+EOF
+      if [[ ${install_n2st} == true ]]; then
+        cat >> "AGENTS.md" <<'EOF'
 ```shell
 # All bats tests (in a Docker container)
 bash tests/run_bats_core_test_in_n2st.bash
 # One bats file
 bash tests/run_bats_core_test_in_n2st.bash tests/tests_bats/test_template.bats
 ```
+EOF
+      else
+        cat >> "AGENTS.md" <<'EOF'
+- Add the commands for this project's full test suite and a focused test here.
 EOF
       fi
       # AI Agent Guidelines (A2G) global rules are installed on the machine when the marker is
@@ -504,6 +511,13 @@ EOF
 
 ## General instructions
 
+- Create a branch only when the user asks. Use the bleeding-edge branch, or the release branch
+  when the project has no bleeding-edge branch.
+- Name a branch `<type>-<short-description>` and append `-<ISSUE-ID>` when it is tied to an issue.
+- Never commit to a release, pre-release or bleeding-edge branch; send changes there through a
+  pull request.
+- Commit only when the user asks. Use Conventional Commits, and append `(<ISSUE-ID>)` to the
+  subject when there is an issue.
 - Unless explicitly mentioned otherwise:
   - Always put plans in the `.junie/plans/` directory.
   - Always put report, summary and analysis document that are ready for review in the
@@ -519,6 +533,13 @@ EOF
 - Write tests who challenge the intended functionality or behavior.
 - Write at least one test file per corresponding source code file.
 EOF
+        if [[ ${install_semantic_release} == true ]]; then
+          cat >> "AGENTS.md" <<'EOF'
+- `CHANGELOG.md` is generated from commit messages by `semantic-release`; do not edit it. For a
+  breaking change, use `!` in the commit subject and include a `BREAKING CHANGE:` footer with the
+  migration note.
+EOF
+        fi
       fi
 
       git add "AGENTS.md"

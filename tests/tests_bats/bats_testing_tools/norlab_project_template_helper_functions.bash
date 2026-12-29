@@ -163,9 +163,12 @@ function check_jetbrains_resources_is_installed() {
   # ....Check the generated AGENTS.md.............................................................
   assert_file_exist AGENTS.md
   assert_file_contains AGENTS.md "^# template-norlab-project$"
+  assert_file_contains AGENTS.md "^## Description$"
   assert_file_contains AGENTS.md "^## Layout$"
+  assert_file_contains AGENTS.md "^## Terminology$"
   assert_file_contains AGENTS.md "^## Branches and commits$"
-  assert_file_not_contains AGENTS.md "^## YouTrack"
+  assert_file_contains AGENTS.md "^## YouTrack$"
+  assert_file_contains AGENTS.md "^## How to run tests$"
   assert_file_not_contains AGENTS.md "(TNP)"
   # AGENTS.md is tracked and committed by the clean-up commit
   git ls-files --error-unmatch AGENTS.md

@@ -152,6 +152,19 @@ teardown() {
 #}
 
 # ====Test cases===================================================================================
+function assert_agents_section_contract() {
+  local general_instructions="$1"
+  local expected_sections
+  expected_sections=$'## Description\n## Layout\n## Terminology\n## Branches and commits\n## YouTrack\n## How to run tests'
+  if [[ "${general_instructions}" == "true" ]]; then
+    expected_sections+=$'\n## General instructions'
+  fi
+
+  local actual_sections
+  actual_sections="$(sed -n '/^## /p' AGENTS.md)"
+  assert_equal "${actual_sections}" "${expected_sections}"
+}
+
 @test "test directory backup › ok" {
 #  skip "tmp dev" # ToDo: on task end >> delete this line ←
 
@@ -230,10 +243,15 @@ teardown() {
   assert_file_not_exist "${HOME}/.junie/AGENTS.md"
   assert_file_contains AGENTS.md "^- Bleeding edge: \`dev\`$"
   assert_file_contains AGENTS.md "^- Release: \`main\`$"
+  assert_file_contains AGENTS.md "^- Pre-release: \`beta\`$"
   assert_file_contains AGENTS.md "^## How to run tests$"
   assert_file_contains AGENTS.md "bash tests/run_bats_core_test_in_n2st.bash"
-  assert_file_contains AGENTS.md "semantic-release"
   assert_file_contains AGENTS.md "^## General instructions$"
+  assert_agents_section_contract true
+  assert_file_contains AGENTS.md "Create a branch only when the user asks"
+  assert_file_contains AGENTS.md "Never commit to a release, pre-release or bleeding-edge branch"
+  assert_file_contains AGENTS.md "append \`(<ISSUE-ID>)\`"
+  assert_file_contains AGENTS.md "semantic-release"
   assert_file_contains AGENTS.md "\.junie/plans/"
   assert_file_contains AGENTS.md "\.junie/ai_artifact/reports/"
   assert_file_not_contains AGENTS.md "active_plans"
@@ -421,7 +439,9 @@ teardown() {
 
   # ....Check Jetbrains resources install..........................................................
   check_jetbrains_resources_is_installed
-  assert_file_not_contains AGENTS.md "^## How to run tests"
+  assert_file_contains AGENTS.md "^## How to run tests$"
+  assert_file_contains AGENTS.md "Add the commands for this project's full test suite"
+  assert_file_not_contains AGENTS.md "run_bats_core_test_in_n2st.bash"
 
   # ....Check teardown.............................................................................
   check_norlab_project_template_teardown
@@ -533,8 +553,12 @@ teardown() {
 
   # ....Check Jetbrains resources install..........................................................
   check_jetbrains_resources_is_installed
+  assert_agents_section_contract false
   assert_file_contains AGENTS.md "^## How to run tests$"
   assert_file_not_contains AGENTS.md "General instructions"
+  assert_file_not_contains AGENTS.md "Create a branch only when the user asks"
+  assert_file_not_contains AGENTS.md "Never commit to a release, pre-release or bleeding-edge branch"
+  assert_file_not_contains AGENTS.md "semantic-release"
 
   # ....Check teardown.............................................................................
   check_norlab_project_template_teardown
@@ -564,6 +588,11 @@ teardown() {
 
   # ....Check Jetbrains resources install..........................................................
   check_jetbrains_resources_is_installed
+  assert_agents_section_contract true
+  assert_file_contains AGENTS.md "Create a branch only when the user asks"
+  assert_file_contains AGENTS.md "Never commit to a release, pre-release or bleeding-edge branch"
+  assert_file_contains AGENTS.md "append \`(<ISSUE-ID>)\`"
+  assert_file_contains AGENTS.md "semantic-release"
 
   # ....Check teardown.............................................................................
   check_norlab_project_template_teardown
